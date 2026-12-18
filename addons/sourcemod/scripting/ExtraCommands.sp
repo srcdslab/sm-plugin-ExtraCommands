@@ -45,7 +45,7 @@ public Plugin myinfo =
 	name        = "Advanced Commands",
 	author      = "BotoX + Obus + maxime1907, .Rushaway",
 	description = "Adds extra commands for admins.",
-	version     = "2.7.21",
+	version     = "2.7.22",
 	url         = ""
 };
 
