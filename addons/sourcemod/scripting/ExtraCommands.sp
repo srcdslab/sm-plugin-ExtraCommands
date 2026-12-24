@@ -17,6 +17,9 @@
 #define MAX_NAME    96
 #define MAX_BUFF    512
 
+#define RR_SLAY_DELAY         1.2
+#define RR_SLAY_DEFAULT_DELAY 2.5
+
 bool g_bInBuyZoneAll              = false;
 bool g_bInBuyZone[MAXPLAYERS + 1] = { false, ... };
 
@@ -45,7 +48,7 @@ public Plugin myinfo =
 	name        = "Advanced Commands",
 	author      = "BotoX + Obus + maxime1907, .Rushaway",
 	description = "Adds extra commands for admins.",
-	version     = "2.7.22",
+	version     = "2.7.23",
 	url         = ""
 };
 
@@ -1268,7 +1271,8 @@ public Action Command_SetTeamScore(int client, int argc)
 
 public Action Command_RestartRound(int client, int argc)
 {
-	float fDelay = 2.0;
+	bool bSlay = g_CVar_sv_cleanonrr.IntValue > 0;
+	float fDelay = bSlay ? RR_SLAY_DEFAULT_DELAY : 2.0;
 
 	if (argc)
 	{
@@ -1276,12 +1280,15 @@ public Action Command_RestartRound(int client, int argc)
 		GetCmdArg(1, sArgs, sizeof(sArgs));
 		fDelay = StringToFloat(sArgs);
 		
-		// Players are killed with 0.3 delay, so we need to wait at least 0.4 seconds
 		if (fDelay < 0.4)
 			fDelay = 0.4;
+
+		// The slay has to land before the restart. SourceMod timers fire up to 0.1 s late, so keep 0.3 s between them
+		if (bSlay && fDelay < RR_SLAY_DELAY + 0.3)
+			fDelay = RR_SLAY_DELAY + 0.3;
 	}
 
-	if (g_CVar_sv_cleanonrr.IntValue > 0)
+	if (bSlay)
 	{
 		if (g_CVar_sv_cleanonrr.IntValue == 2)
 		{
@@ -1303,7 +1310,10 @@ public Action Command_RestartRound(int client, int argc)
 		// Cleared on round_start, see Event_OnRoundStart.
 		g_bBlockRespawn = true;
 		delete g_hForceSuicideTimer;
-		g_hForceSuicideTimer = CreateTimer(0.3, Timer_ForceSuicide, _, TIMER_FLAG_NO_MAPCHANGE);
+
+		// Each slain player needs a free edict for its ragdoll, and the engine keeps the edicts freed above
+		// (and by the map on round end) unusable for 1 second, so the slay waits longer than that.
+		g_hForceSuicideTimer = CreateTimer(RR_SLAY_DELAY, Timer_ForceSuicide, _, TIMER_FLAG_NO_MAPCHANGE);
 	}
 
 	CS_TerminateRound(fDelay, CSRoundEnd_Draw, true);
