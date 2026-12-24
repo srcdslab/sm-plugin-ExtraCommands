@@ -1309,8 +1309,9 @@ public Action Command_RestartRound(int client, int argc)
 		delete g_hForceSuicideTimer;
 
 		// Each slain player needs a free edict for its ragdoll, and the engine keeps the edicts freed above
-		// (and by the map on round end) unusable for 1 second. Short custom delays leave no room to wait.
-		float fSlayDelay = fDelay >= RR_SLAY_DELAY * 2.0 ? RR_SLAY_DELAY : 0.3;
+		// (and by the map on round end) unusable for 1 second. The slay only has to land before the restart; SourceMod
+		// timers fire up to 0.1 s late, so keep 0.3 s between them. Custom delays under 1.5 s leave no room to wait.
+		float fSlayDelay = fDelay >= RR_SLAY_DELAY + 0.3 ? RR_SLAY_DELAY : 0.3;
 		g_hForceSuicideTimer = CreateTimer(fSlayDelay, Timer_ForceSuicide, _, TIMER_FLAG_NO_MAPCHANGE);
 	}
 
