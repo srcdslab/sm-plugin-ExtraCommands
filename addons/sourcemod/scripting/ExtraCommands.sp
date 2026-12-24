@@ -1280,9 +1280,12 @@ public Action Command_RestartRound(int client, int argc)
 		GetCmdArg(1, sArgs, sizeof(sArgs));
 		fDelay = StringToFloat(sArgs);
 		
-		// Players are killed with at least 0.3 delay, so we need to wait at least 0.4 seconds
 		if (fDelay < 0.4)
 			fDelay = 0.4;
+
+		// The slay has to land before the restart. SourceMod timers fire up to 0.1 s late, so keep 0.3 s between them
+		if (bSlay && fDelay < RR_SLAY_DELAY + 0.3)
+			fDelay = RR_SLAY_DELAY + 0.3;
 	}
 
 	if (bSlay)
@@ -1309,10 +1312,8 @@ public Action Command_RestartRound(int client, int argc)
 		delete g_hForceSuicideTimer;
 
 		// Each slain player needs a free edict for its ragdoll, and the engine keeps the edicts freed above
-		// (and by the map on round end) unusable for 1 second. The slay only has to land before the restart; SourceMod
-		// timers fire up to 0.1 s late, so keep 0.3 s between them. Custom delays under 1.5 s leave no room to wait.
-		float fSlayDelay = fDelay >= RR_SLAY_DELAY + 0.3 ? RR_SLAY_DELAY : 0.3;
-		g_hForceSuicideTimer = CreateTimer(fSlayDelay, Timer_ForceSuicide, _, TIMER_FLAG_NO_MAPCHANGE);
+		// (and by the map on round end) unusable for 1 second, so the slay waits longer than that.
+		g_hForceSuicideTimer = CreateTimer(RR_SLAY_DELAY, Timer_ForceSuicide, _, TIMER_FLAG_NO_MAPCHANGE);
 	}
 
 	CS_TerminateRound(fDelay, CSRoundEnd_Draw, true);
